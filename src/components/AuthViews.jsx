@@ -1,5 +1,6 @@
-import React from 'react';
+import { useState } from 'react';
 import { BookOpen, CheckCircle, Award, ArrowRight } from 'lucide-react';
+import { supabase } from '../lib/supabase';
 
 export function LandingPage({ onGoLogin, onGoRegister }) {
   return (
@@ -108,6 +109,158 @@ export function LandingPage({ onGoLogin, onGoRegister }) {
         <span>© {new Date().getFullYear()} Edusparkls</span>
         <span>Made for Maldivian students, teachers & families</span>
       </footer>
+    </div>
+  );
+}
+
+export function AuthForm({ authView, setAuthView, showToast }) {
+  const [fullName, setFullName] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const isRegister = authView === 'register';
+
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+    setIsSubmitting(true);
+
+    try {
+      if (isRegister) {
+        const { data, error } = await supabase.auth.signUp({
+          email,
+          password,
+          options: {
+            data: {
+              full_name: fullName.trim(),
+              role: 'student'
+            }
+          }
+        });
+        if (error) throw error;
+
+        showToast(
+          data.session
+            ? 'Account created successfully.'
+            : 'Account created. Check your email to confirm your account.',
+          'success'
+        );
+      } else {
+        const { error } = await supabase.auth.signInWithPassword({ email, password });
+        if (error) throw error;
+        showToast('Signed in successfully.', 'success');
+      }
+    } catch (error) {
+      showToast(error.message || 'Authentication failed. Please try again.', 'error');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-gradient-to-b from-sky-50 via-white to-blue-50/40 text-slate-900 flex flex-col">
+      <header className="max-w-5xl w-full mx-auto px-5 py-6 flex items-center justify-between">
+        <button
+          type="button"
+          onClick={() => setAuthView('landing')}
+          className="flex items-center space-x-2.5"
+        >
+          <img src="/icon.svg" alt="Edusparkls" className="w-8 h-8 rounded-lg" />
+          <span className="font-black text-lg tracking-tight text-blue-700">Edusparkls</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setAuthView(isRegister ? 'login' : 'register')}
+          className="text-sm font-bold text-blue-700 hover:text-blue-800"
+        >
+          {isRegister ? 'Sign In' : 'Create Account'}
+        </button>
+      </header>
+
+      <main className="flex-1 flex items-center justify-center px-5 py-12">
+        <section className="w-full max-w-md bg-white border border-blue-100 rounded-2xl p-6 sm:p-8 shadow-sm">
+          <h1 className="text-2xl font-black text-slate-900">
+            {isRegister ? 'Create your account' : 'Welcome back'}
+          </h1>
+          <p className="mt-2 text-sm text-slate-600">
+            {isRegister
+              ? 'Join Edusparkls to practice, read, and earn rewards.'
+              : 'Sign in to continue learning with Edusparkls.'}
+          </p>
+
+          <form onSubmit={handleSubmit} className="mt-6 space-y-4">
+            {isRegister && (
+              <div>
+                <label htmlFor="auth-full-name" className="block text-sm font-semibold mb-1.5">
+                  Full name
+                </label>
+                <input
+                  id="auth-full-name"
+                  type="text"
+                  autoComplete="name"
+                  value={fullName}
+                  onChange={(event) => setFullName(event.target.value)}
+                  required
+                  className="w-full border border-slate-300 rounded-lg px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                />
+              </div>
+            )}
+
+            <div>
+              <label htmlFor="auth-email" className="block text-sm font-semibold mb-1.5">
+                Email
+              </label>
+              <input
+                id="auth-email"
+                type="email"
+                autoComplete="email"
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
+                required
+                className="w-full border border-slate-300 rounded-lg px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              />
+            </div>
+
+            <div>
+              <label htmlFor="auth-password" className="block text-sm font-semibold mb-1.5">
+                Password
+              </label>
+              <input
+                id="auth-password"
+                type="password"
+                autoComplete={isRegister ? 'new-password' : 'current-password'}
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+                required
+                minLength={6}
+                className="w-full border border-slate-300 rounded-lg px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              />
+            </div>
+
+            <button
+              type="submit"
+              disabled={isSubmitting}
+              className="w-full bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white font-bold px-4 py-3 rounded-xl transition"
+            >
+              {isSubmitting
+                ? 'Please wait…'
+                : isRegister
+                  ? 'Create Account'
+                  : 'Sign In'}
+            </button>
+          </form>
+
+          <p className="mt-5 text-center text-sm text-slate-600">
+            {isRegister ? 'Already have an account?' : 'New to Edusparkls?'}{' '}
+            <button
+              type="button"
+              onClick={() => setAuthView(isRegister ? 'login' : 'register')}
+              className="font-bold text-blue-700 hover:underline"
+            >
+              {isRegister ? 'Sign in' : 'Create an account'}
+            </button>
+          </p>
+        </section>
+      </main>
     </div>
   );
 }
