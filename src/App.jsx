@@ -585,9 +585,6 @@ function App() {
           <LandingPage
             onGoLogin={() => setAuthView('login')}
             onGoRegister={() => setAuthView('register')}
-            sponsors={sponsors}
-            setSponsors={setSponsors}
-            showToast={showToast}
           />
         ) : (
           <AuthForm authView={authView} setAuthView={setAuthView} showToast={showToast} />
